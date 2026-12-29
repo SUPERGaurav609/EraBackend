@@ -249,7 +249,7 @@ router.put('/:id', csrfProtection, auth, checkEmployeePermission('fees.edit'), a
 });
 
 // Mark fee as paid
-router.put('/:id/pay', csrfProtection, auth, checkEmployeePermission('fees.pay'), async (req, res) => {
+router.put('/:id/pay', auth, checkEmployeePermission('fees.pay'), async (req, res) => {
   try {
     const user = req.admin || req.user;
 
