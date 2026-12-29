@@ -5,7 +5,7 @@ const Admin = require('../models/Admin');
 const Employee = require('../models/Employee');
 const LoginLog = require('../models/LoginLog');
 const auth = require('../middleware/auth');
-const { createDatabaseBackup } = require('../utils/backup');
+const { createDatabaseBackup, getBackupDir, setBackupDir, listBackups } = require('../utils/backup');
 
 const router = express.Router();
 
@@ -392,6 +392,20 @@ router.get('/my-logs', auth, async (req, res) => {
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
+});
+
+router.get('/backup-config', auth, (req, res) => {
+  res.json({ success: true, backupDir: getBackupDir(), files: listBackups() });
+});
+
+router.put('/backup-config', auth, (req, res) => {
+  const updated = setBackupDir(req.body?.backupDir || '');
+  res.json({ success: true, backupDir: updated, files: listBackups() });
+});
+
+router.post('/backup', auth, async (req, res) => {
+  const filePath = await createDatabaseBackup('manual');
+  res.json({ success: Boolean(filePath), filePath, backupDir: getBackupDir(), files: listBackups() });
 });
 
 module.exports = router;
