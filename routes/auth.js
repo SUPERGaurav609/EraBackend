@@ -5,6 +5,7 @@ const Admin = require('../models/Admin');
 const Employee = require('../models/Employee');
 const LoginLog = require('../models/LoginLog');
 const auth = require('../middleware/auth');
+const { createDatabaseBackup } = require('../utils/backup');
 
 const router = express.Router();
 
@@ -93,6 +94,8 @@ router.post('/login', async (req, res) => {
       // Non-fatal log error
     }
 
+    createDatabaseBackup('login').catch(() => {});
+
     res.json({
       success: true,
       message: 'Login successful',
@@ -159,6 +162,8 @@ router.post('/employee-login', async (req, res) => {
     } catch (logErr) {
       // Non-fatal log error
     }
+
+    createDatabaseBackup('login').catch(() => {});
 
     res.json({
       success: true,
@@ -357,6 +362,8 @@ router.post('/logout', auth, async (req, res) => {
         { sort: { loginAt: -1 }, new: true }
       );
     }
+
+    createDatabaseBackup('logout').catch(() => {});
 
     res.json({
       success: true,
