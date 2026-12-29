@@ -97,11 +97,25 @@ router.post('/', auth, checkEmployeePermission('fees.create'), async (req, res) 
 
     // console.log('Processed fee data:', feeData);
 
-    // Convert DD-MM-YYYY to Date
+    // Safely parse date strings (supports YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY, ISO)
     ['dueDate', 'paidDate'].forEach(field => {
-      if (feeData[field] && typeof feeData[field] === 'string') {
-        const [day, month, year] = feeData[field].split('-');
-        feeData[field] = new Date(year, month - 1, day);
+      const val = feeData[field];
+      if (val && typeof val === 'string') {
+        const trimmed = val.trim();
+        let parsed = null;
+        if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+          parsed = new Date(trimmed);
+        } else if (/^\d{2}-\d{2}-\d{4}/.test(trimmed)) {
+          const [day, month, year] = trimmed.split('-');
+          parsed = new Date(Number(year), Number(month) - 1, Number(day));
+        } else if (/^\d{2}\/\d{2}\/\d{4}/.test(trimmed)) {
+          const datePart = trimmed.split(' ')[0];
+          const [day, month, year] = datePart.split('/');
+          parsed = new Date(Number(year), Number(month) - 1, Number(day));
+        } else {
+          parsed = new Date(trimmed);
+        }
+        feeData[field] = parsed && !isNaN(parsed.getTime()) ? parsed : (field === 'dueDate' ? new Date() : undefined);
       }
     });
 
