@@ -195,14 +195,12 @@ router.get('/me', async (req, res) => {
     // Check if it's admin or employee
     let user = await Admin.findById(decoded.id)
       .select('-password')
-      .populate('departments', 'name')
-      .populate('specialities', 'name');
+      .populate('departments', 'name');
 
     if (!user) {
       user = await Employee.findById(decoded.id)
         .select('-password')
-        .populate('departments', 'name')
-        .populate('specialities', 'name');
+        .populate('departments', 'name');
       if (user && !user.isActive) {
         return res.status(401).json({ message: 'Employee account is inactive' });
       }
@@ -221,7 +219,6 @@ router.get('/me', async (req, res) => {
         phone: user.phone || '',
         role: user.role,
         departments: user.departments || [],
-        specialities: user.specialities || [],
         permissions: user.permissions
       }
     });
@@ -265,13 +262,11 @@ router.put('/profile', async (req, res) => {
     if (isEmployee) {
       updatedUser = await Employee.findById(user._id)
         .select('-password')
-        .populate('departments', 'name')
-        .populate('specialities', 'name');
+        .populate('departments', 'name');
     } else {
       updatedUser = await Admin.findById(user._id)
         .select('-password')
-        .populate('departments', 'name')
-        .populate('specialities', 'name');
+        .populate('departments', 'name');
     }
 
     res.json({
@@ -284,7 +279,6 @@ router.put('/profile', async (req, res) => {
         phone: updatedUser.phone || '',
         role: updatedUser.role,
         departments: updatedUser.departments || [],
-        specialities: updatedUser.specialities || [],
         permissions: updatedUser.permissions
       }
     });

@@ -30,10 +30,6 @@ const adminSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Department'
   }],
-  specialities: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Speciality'
-  }],
   permissions: {
     studentManagement: { type: Boolean, default: true },
     feeManagement: { type: Boolean, default: true }

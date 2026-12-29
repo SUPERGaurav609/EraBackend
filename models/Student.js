@@ -12,7 +12,6 @@ const studentSchema = new mongoose.Schema({
   admissionDate: { type: Date, required: true },
   dateOfBirth: { type: Date },
   department: { type: mongoose.Schema.Types.ObjectId, ref: 'Department', required: true },
-  speciality: { type: mongoose.Schema.Types.ObjectId, ref: 'Speciality', required: true },
   totalFee: { type: Number, required: true },
   feeType: { type: String, required: true, default: 'Annual' },
   // Individual fee components

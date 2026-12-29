@@ -26,10 +26,6 @@ const employeeSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Department'
   }],
-  specialities: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Speciality'
-  }],
   permissions: {
     studentManagement: { type: Boolean, default: false },
     feeManagement: { type: Boolean, default: false },

@@ -17,7 +17,7 @@ connectDB();
 initSocket(server);
 
 app.use(cors({
-  origin: ['http://localhost:5000', 'https://feemanagement-frontend.vercel.app', 'http://localhost:5173', 'http://localhost:5174', 'http://localhost:3000', 'https://feemanagment-full-frontend-backup.onrender.com'],
+  origin: ['http://localhost:5000', 'https://feemanagement-frontend.vercel.app', 'http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:3000', 'https://feemanagment-full-frontend-backup.onrender.com'],
   credentials: true
 }));
 
@@ -180,7 +180,6 @@ const studentRoutes = require('./routes/students');
 const feeRoutes = require('./routes/fees');
 const notificationRoutes = require('./routes/notifications');
 const departmentRoutes = require('./routes/departments');
-const specialityRoutes = require('./routes/specialities');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
@@ -188,7 +187,6 @@ app.use('/api/students', studentRoutes);
 app.use('/api/fees', feeRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/departments', departmentRoutes);
-app.use('/api/specialities', specialityRoutes);
 
 // 404 handler
 // Serve static files from the public directory

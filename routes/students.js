@@ -1,7 +1,7 @@
 const express = require('express');
 const Student = require('../models/Student');
 const Department = require('../models/Department');
-const Speciality = require('../models/Speciality');
+const Fee = require('../models/Fee');
 const auth = require('../middleware/auth');
 const { checkEmployeePermission } = require('../middleware/role');
 const router = express.Router();
@@ -32,11 +32,6 @@ router.get('/show-students', auth, checkEmployeePermission('students.view'), asy
         select: 'name description',
         model: 'Department'
       })
-      .populate({
-        path: 'speciality',
-        select: 'name totalSeats',
-        model: 'Speciality'
-      })
       .sort({ createdAt: -1 });
 
     // Transform data - only handle null references, no hardcoded values
@@ -46,11 +41,6 @@ router.get('/show-students', auth, checkEmployeePermission('students.view'), asy
       // Only set fallback if department is null/undefined
       if (!studentObj.department) {
         studentObj.department = null;
-      }
-
-      // Only set fallback if speciality is null/undefined  
-      if (!studentObj.speciality) {
-        studentObj.speciality = null;
       }
 
       return studentObj;
@@ -80,9 +70,8 @@ router.get('/fee-options', auth, checkEmployeePermission('fees.view'), async (re
       query.department = { $in: departmentIds };
     }
     const students = await Student.find(query)
-      .select('name rollNumber department class email phone speciality totalFee tuitionFee hostelFee securityFee acCharge miscellaneousFee createdAt')
+      .select('name rollNumber department class email phone totalFee tuitionFee hostelFee securityFee acCharge miscellaneousFee createdAt')
       .populate('department', 'name')
-      .populate('speciality', 'name')
       .sort({ name: 1 });
     res.json({ data: students });
   } catch (error) {
@@ -103,11 +92,6 @@ router.get('/:id', auth, checkEmployeePermission('students.view'), async (req, r
         path: 'department',
         select: 'name description',
         model: 'Department'
-      })
-      .populate({
-        path: 'speciality',
-        select: 'name totalSeats',
-        model: 'Speciality'
       });
 
     if (!student) {
@@ -285,25 +269,18 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
       return res.status(400).json({ message: 'No student data provided' });
     }
 
-    // Pre-fetch all departments and specialities
+    // Pre-fetch all departments
     const departments = await Department.find({});
-    const specialities = await Speciality.find({});
 
     const departmentMap = {}; // Name -> ID
     departments.forEach(d => {
       departmentMap[d.name?.toLowerCase().trim()] = d._id;
     });
 
-    const specialityMap = {}; // Name -> ID
-    specialities.forEach(s => {
-      specialityMap[s.name?.toLowerCase().trim()] = s._id;
-    });
-
     // --- GLOBAL CONTEXT SCAN ---
-    // Scan all cells in the first 50 rows to find ANY mention of a department or speciality
+    // Scan all cells in the first 50 rows to find ANY mention of a department
     // This handles cases where the Dept name is in a title like "B.SC NURSING BATCH..."
     let globalDeptId = null;
-    let globalSpecId = null;
 
     for (const row of students.slice(0, 50)) {
       for (const val of Object.values(row)) {
@@ -316,15 +293,9 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
             globalDeptId = id;
           }
         }
-        // Look for speciality match
-        for (const [name, id] of Object.entries(specialityMap)) {
-          if (str.includes(name) && name.length > 3) {
-            globalSpecId = id;
-          }
-        }
       }
     }
-    console.log(`Global Detection - Dept: ${globalDeptId}, Spec: ${globalSpecId}`);
+    console.log(`Global Detection - Dept: ${globalDeptId}`);
     // ---------------------------
 
     // Get Admin ID from req.user/req.admin (auth middleware sets req.user or req.admin)
@@ -442,19 +413,6 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
           }
         }
 
-        // Validate & Resolve Speciality
-        let specId = null;
-        let specVal = getValue(row, 'Speciality') || getValue(row, 'Subject') || getValue(row, 'Specialization') || deptVal; // Fallback to deptVal
-
-        if (specVal) {
-          const specName = specVal.toString().trim().toLowerCase();
-          specId = specialityMap[specName];
-          if (!specId) {
-            const partialMatch = Object.keys(specialityMap).find(k => specName.includes(k) || k.includes(specName));
-            if (partialMatch) specId = specialityMap[partialMatch];
-          }
-        }
-
         // Find existing student
         const rollNum = rollNumberVal.toString();
         let student = await Student.findOne({ rollNumber: rollNum });
@@ -477,7 +435,9 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
         const securityFeeVal = getValue(row, 'Security Fee');
         const miscFeeVal = getValue(row, 'Miscellaneous Fee');
         const acChargeVal = getValue(row, 'AC Charge');
+        const paidFeeVal = getValue(row, 'Paid Fee') || getValue(row, 'Paid Amount') || getValue(row, 'PaidFee');
 
+        let savedStudent = null;
 
         if (student) {
           // UPDATE
@@ -488,7 +448,6 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
           if (totalFeeVal !== undefined && totalFeeVal !== '') student.totalFee = Number(totalFeeVal);
 
           if (deptId) student.department = deptId;
-          if (specId) student.speciality = specId;
 
           // Update extra fields
           if (parentNameVal) student.parentName = parentNameVal;
@@ -506,6 +465,7 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
           if (acChargeVal !== undefined) student.acCharge = Number(acChargeVal);
 
           await student.save();
+          savedStudent = student;
           results.updated++;
         } else {
           // INSERT
@@ -513,11 +473,6 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
           if (!deptId) deptId = globalDeptId;
           if (!deptId && departments.length > 0) {
             deptId = departments[0]._id;
-          }
-
-          if (!specId) specId = globalSpecId;
-          if (!specId && specialities.length > 0) {
-            specId = specialities[0]._id;
           }
 
           if (!deptId) throw new Error('Department not found. Please ensure at least one department exists in the system or is named in the Excel.');
@@ -530,7 +485,6 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
             address: addressVal || '',
             totalFee: Number(totalFeeVal) || 0,
             department: deptId,
-            speciality: specId,
             parentName: parentNameVal || 'Not Provided',
             parentPhone: (parentPhoneVal || '0000000000').toString(),
             admissionDate: parseDate(admissionDateVal) || new Date(),
@@ -549,7 +503,31 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
           });
 
           await newStudent.save();
+          savedStudent = newStudent;
           results.created++;
+        }
+
+        // Sync paid fee from Excel if provided
+        const targetPaid = Number(paidFeeVal);
+        if (savedStudent && paidFeeVal !== undefined && paidFeeVal !== '' && !isNaN(targetPaid) && targetPaid > 0) {
+          const existingPaidFees = await Fee.find({ studentId: savedStudent._id, status: 'paid' });
+          const existingPaid = existingPaidFees.reduce((sum, f) => sum + Number(f.paidAmount || f.amount || 0), 0);
+          const diff = targetPaid - existingPaid;
+
+          if (diff > 0) {
+            await Fee.create({
+              studentId: savedStudent._id,
+              feeType: 'Total fee',
+              amount: diff,
+              paidAmount: diff,
+              status: 'paid',
+              dueDate: savedStudent.admissionDate || new Date(),
+              paidDate: savedStudent.admissionDate || new Date(),
+              paymentMethod: 'Cash',
+              description: 'Imported from Excel',
+              addedBy: addedBy
+            });
+          }
         }
 
       } catch (err) {

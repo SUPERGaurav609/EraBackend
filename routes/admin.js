@@ -2,7 +2,6 @@ const express = require('express');
 const Student = require('../models/Student');
 const Fee = require('../models/Fee');
 const Department = require('../models/Department');
-const Speciality = require('../models/Speciality');
 const Employee = require('../models/Employee');
 const LoginLog = require('../models/LoginLog');
 const auth = require('../middleware/auth');
@@ -93,9 +92,6 @@ router.get('/dashboard', auth, async (req, res) => {
     const totalDepartments = user.role === 'super_admin'
       ? await Department.countDocuments()
       : (user.departments?.length || 0);
-    const totalSpecialities = user.role === 'super_admin'
-      ? await Speciality.countDocuments()
-      : await Speciality.countDocuments({ department: { $in: user.departments?.map(d => d._id || d) || [] } });
     const totalEmployees = user.role === 'super_admin'
       ? await Employee.countDocuments({ isActive: true })
       : 0;
@@ -117,7 +113,6 @@ router.get('/dashboard', auth, async (req, res) => {
       totalAmountCollected,
       pendingAmount,
       totalDepartments,
-      totalSpecialities,
       totalEmployees,
       totalEmployeeLogs,
       timestamp: new Date().toISOString()
