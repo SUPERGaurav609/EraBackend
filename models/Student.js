@@ -6,6 +6,7 @@ const studentSchema = new mongoose.Schema({
   section: { type: String },
   phone: { type: String, required: true },
   email: { type: String },
+  year: { type: String },
   address: { type: String },
   parentName: { type: String, required: true },
   parentPhone: { type: String, required: true },

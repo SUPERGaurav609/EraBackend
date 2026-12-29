@@ -411,6 +411,14 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
             const partialMatch = Object.keys(departmentMap).find(k => deptName.includes(k) || k.includes(deptName));
             if (partialMatch) deptId = departmentMap[partialMatch];
           }
+          // Auto-create department if named in Excel but not yet in DB
+          if (!deptId && deptName) {
+            const cleanDeptName = deptVal.toString().trim();
+            const createdDept = await Department.create({ name: cleanDeptName });
+            deptId = createdDept._id;
+            departmentMap[deptName] = deptId;
+            departments.push(createdDept);
+          }
         }
 
         // Find existing student
@@ -420,6 +428,7 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
         const nameVal = getValue(row, 'Name');
         const phoneVal = getValue(row, 'Phone');
         const emailVal = getValue(row, 'Email');
+        const yearVal = getValue(row, 'Year') || getValue(row, 'Years');
         const addressVal = getValue(row, 'Address');
         const totalFeeVal = getValue(row, 'Total Fee') || getValue(row, 'Fee Due') || getValue(row, 'TotalDue') || getValue(row, 'Fixed Fee');
 
@@ -444,6 +453,7 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
           if (nameVal) student.name = nameVal;
           if (phoneVal) student.phone = phoneVal.toString();
           if (emailVal) student.email = emailVal;
+          if (yearVal) student.year = yearVal.toString();
           if (addressVal) student.address = addressVal;
           if (totalFeeVal !== undefined && totalFeeVal !== '') student.totalFee = Number(totalFeeVal);
 
@@ -482,6 +492,7 @@ router.post('/import-excel', auth, checkEmployeePermission('students.import'), a
             rollNumber: rollNum,
             phone: (phoneVal || parentPhoneVal || '0000000000').toString(),
             email: emailVal || '',
+            year: yearVal ? yearVal.toString() : '',
             address: addressVal || '',
             totalFee: Number(totalFeeVal) || 0,
             department: deptId,
